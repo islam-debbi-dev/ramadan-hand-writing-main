@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <title>ramadan pen</title>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+  <style>
+    body {
+      margin: 0;
+      background: #050301;
+      overflow: hidden;
+    }
+
+    video {
+      display: none;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      transform: scaleX(-1);
+      position: absolute;
+      z-index: 1;
+    }
+
+    /* UI overlay */
+    #ui {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      z-index: 3;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      font-family: sans-serif;
+      color: #fff;
+      pointer-events: none;
+      /* allow clicks only on children with pointer-events */
+    }
+
+    #clearBtn {
+      pointer-events: auto;
+      background: rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(245, 208, 97, 0.25);
+      color: #F5D061;
+      padding: 6px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+    }
+
+    #hint {
+      pointer-events: none;
+      font-size: 13px;
+      opacity: 0.9;
+      background: rgba(0, 0, 0, 0.25);
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.03);
+    }
+  </style>
+</head>
+
+<body>
+  <video id="vid"></video>
+  <canvas id="c"></canvas>
+  <div id="ui">
+    <button id="clearBtn">Clear</button>
+    <div id="hint">Press Space or pinch to draw</div>
+  </div>
+  <script>
+    var vid = document.getElementById('vid');
+    var c = document.getElementById('c');
+    var ctx = c.getContext('2d');
+    var arr = [];
+    var cur = [];
+    // Maintain separate flags for keyboard and gesture so both can work
+    var keyboardShift = false;
+    var gestureShift = false;
+    var shift = false; // effective shift: keyboardShift || gestureShift
+    var draw = false;
+    var sx = null;
+    var sy = null;
+
+    window.onkeydown = function (e) {
+      if (e.key == 'Shift') keyboardShift = true;
+      if (e.code == 'Space') arr = [];
+      // also allow 'C' key to clear
+      if (e.key == 'c' || e.key == 'C') arr = [];
+    }
+
+    window.onkeyup = function (e) {
+      if (e.key == 'Shift') keyboardShift = false;
+    }
+
+    function run(res) {
+      c.width = window.innerWidth;
+      c.height = window.innerHeight;
+      ctx.drawImage(res.image, 0, 0, c.width, c.height);
+      ctx.fillStyle = 'rgba(10, 6, 2, 0.85)';
+      ctx.fillRect(0, 0, c.width, c.height);
+
+      ctx.shadowColor = '#F5D061';
+      ctx.shadowBlur = 15;
+      ctx.strokeStyle = '#F5D061';
+      ctx.lineWidth = 6;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      for (var i = 0; i < arr.length; i++) {
+        ctx.beginPath();
+        for (var j = 0; j < arr[i].length; j++) {
+          if (j == 0) ctx.moveTo(arr[i][j].x, arr[i][j].y);
+          else ctx.lineTo(arr[i][j].x, arr[i][j].y);
+        }
+        ctx.stroke();
+      }
+
+      if (res.multiHandLandmarks && res.multiHandLandmarks.length > 0) {
+        var lm = res.multiHandLandmarks[0];
+        drawConnectors(ctx, lm, HAND_CONNECTIONS, { color: 'rgba(245, 208, 97, 0.3)', lineWidth: 2 });
+        drawLandmarks(ctx, lm, { color: '#FFFFFF', lineWidth: 1, radius: 2 });
+
+        var ind = lm[8];
+        var rx = ind.x * c.width;
+        var ry = ind.y * c.height;
+
+        // Gesture detection: pinch between index tip (8) and thumb tip (4)
+        // compute pixel distance and set gestureShift accordingly
+        if (lm[4]) {
+          var thumb = lm[4];
+          var dx = (ind.x - thumb.x) * c.width;
+          var dy = (ind.y - thumb.y) * c.height;
+          var pinchDist = Math.sqrt(dx * dx + dy * dy);
+          // threshold (pixels) - adjust as needed for your camera distance
+          gestureShift = pinchDist < 40;
+        } else {
+          gestureShift = false;
+        }
+
+        // effective shift: either keyboard or gesture
+        shift = keyboardShift || gestureShift;
+
+        if (sx == null) {
+          sx = rx;
+          sy = ry;
+        } else {
+          sx += (rx - sx) * 0.45;
+          sy += (ry - sy) * 0.45;
+        }
+
+        ctx.beginPath();
+        ctx.arc(sx, sy, 6, 0, 2 * Math.PI);
+        if (shift) {
+          ctx.fillStyle = '#FFFFFF';
+        } else {
+          ctx.fillStyle = 'rgba(245, 208, 97, 0.4)';
+        }
+        ctx.fill();
+
+        if (shift) {
+          if (!draw) {
+            draw = true;
+            cur = [];
+            arr.push(cur);
+          }
+          cur.push({ x: sx, y: sy });
+        } else {
+          draw = false;
+        }
+      } else {
+        draw = false;
+        sx = null;
+      }
+    }
+
+    var h = new Hands({
+      locateFile: (file) => {
+        return `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`;
+      }
+    });
+
+    h.setOptions({
+      maxNumHands: 1,
+      modelComplexity: 1,
+      minDetectionConfidence: 0.5,
+      minTrackingConfidence: 0.5
+    });
+
+    h.onResults(run);
+
+    var cam = new Camera(vid, {
+      onFrame: async () => { await h.send({ image: vid }); },
+      width: 1280,
+      height: 720
+    });
+
+    cam.start();
+
+    // wire up clear button
+    var clearBtn = document.getElementById('clearBtn');
+    if (clearBtn) {
+      clearBtn.addEventListener('click', function () { arr = []; });
+    }
+  </script>
+</body>
+
+</html>
