@@ -1,16 +1,59 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 
 <head>
-  <title>ramadan pen</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ramadan Ink Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap"
+    rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
   <style>
+    :root {
+      --bg-deep: #090502;
+      --bg-warm: #1e140b;
+      --panel: rgba(12, 9, 6, 0.72);
+      --panel-border: rgba(245, 208, 97, 0.28);
+      --accent: #f5d061;
+      --text: #fff5de;
+      --muted: #d2c4a6;
+      --danger: #ff8a74;
+      --success: #79d7a5;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+    }
+
     body {
       margin: 0;
-      background: #050301;
       overflow: hidden;
+      color: var(--text);
+      font-family: 'Plus Jakarta Sans', 'Avenir Next', 'Segoe UI', sans-serif;
+      background:
+        radial-gradient(120% 90% at 20% 10%, #35230f 0%, transparent 50%),
+        radial-gradient(95% 120% at 85% 20%, #2a1a0d 0%, transparent 56%),
+        linear-gradient(130deg, var(--bg-deep), var(--bg-warm) 52%, #0b0602);
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(rgba(255, 255, 255, 0.03), rgba(0, 0, 0, 0.22));
+      z-index: 0;
     }
 
     video {
@@ -34,41 +77,210 @@
       z-index: 2;
     }
 
-    /* UI overlay */
-    #ui {
-      position: absolute;
-      top: 12px;
-      left: 12px;
-      z-index: 3;
-      display: flex;
-      gap: 8px;
-      align-items: center;
-      font-family: sans-serif;
-      color: #fff;
+    #chrome {
+      position: fixed;
+      inset: 0;
+      z-index: 4;
       pointer-events: none;
-      /* allow clicks only on children with pointer-events */
     }
 
-    #clearBtn {
+    #panel {
       pointer-events: auto;
-      background: rgba(0, 0, 0, 0.45);
-      border: 1px solid rgba(245, 208, 97, 0.25);
-      color: #F5D061;
-      padding: 6px 10px;
-      border-radius: 6px;
-      cursor: pointer;
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      width: min(430px, calc(100vw - 28px));
+      padding: 14px;
+      border-radius: 16px;
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(14px);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.44);
+    }
+
+    .eyebrow {
+      margin: 0;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    h1 {
+      margin: 4px 0 0;
+      font-size: clamp(26px, 4.1vw, 34px);
+      line-height: 1;
+      font-family: 'Cormorant Garamond', serif;
       font-weight: 600;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+      color: var(--accent);
+    }
+
+    .status-row {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .badge {
+      font-size: 12px;
+      line-height: 1;
+      border-radius: 999px;
+      padding: 7px 11px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: var(--muted);
+      background: rgba(0, 0, 0, 0.26);
+    }
+
+    .badge.live {
+      border-color: rgba(121, 215, 165, 0.45);
+      color: var(--success);
+    }
+
+    .badge.draw {
+      border-color: rgba(245, 208, 97, 0.55);
+      color: var(--accent);
+    }
+
+    .control-grid {
+      margin-top: 12px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .control {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 10px;
+      align-items: center;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    #brushSize {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    #brushValue {
+      min-width: 36px;
+      text-align: right;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .swatches {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .swatch {
+      width: 20px;
+      height: 20px;
+      padding: 0;
+      border: 0;
+      border-radius: 999px;
+      cursor: pointer;
+      position: relative;
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.2) inset;
+    }
+
+    .swatch.is-active::after {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 999px;
+      border: 2px solid rgba(255, 255, 255, 0.92);
+    }
+
+    .actions {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn {
+      pointer-events: auto;
+      border: 1px solid rgba(245, 208, 97, 0.35);
+      border-radius: 10px;
+      background: rgba(0, 0, 0, 0.34);
+      color: var(--text);
+      font-family: inherit;
+      font-weight: 600;
+      font-size: 13px;
+      padding: 8px 12px;
+      cursor: pointer;
+      transition: transform 120ms ease, border-color 120ms ease, background 120ms ease;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+      border-color: rgba(245, 208, 97, 0.6);
+      background: rgba(0, 0, 0, 0.45);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+    }
+
+    .btn.danger {
+      border-color: rgba(255, 138, 116, 0.45);
+      color: #ffd6ce;
     }
 
     #hint {
+      position: absolute;
+      left: 50%;
+      bottom: 16px;
+      transform: translateX(-50%);
+      width: min(900px, calc(100vw - 24px));
       pointer-events: none;
+      text-align: center;
       font-size: 13px;
-      opacity: 0.9;
-      background: rgba(0, 0, 0, 0.25);
-      padding: 6px 8px;
+      color: var(--muted);
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 999px;
+      padding: 10px 14px;
+      backdrop-filter: blur(7px);
+    }
+
+    kbd {
+      font-family: inherit;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-bottom-width: 2px;
       border-radius: 6px;
-      border: 1px solid rgba(255, 255, 255, 0.03);
+      padding: 1px 6px;
+      margin: 0 2px;
+      font-size: 12px;
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.07);
+    }
+
+    @media (max-width: 720px) {
+      #panel {
+        top: 10px;
+        left: 10px;
+        width: calc(100vw - 20px);
+        padding: 12px;
+      }
+
+      .actions {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .btn {
+        width: 100%;
+      }
+
+      #hint {
+        border-radius: 13px;
+        line-height: 1.5;
+      }
     }
   </style>
 </head>
@@ -77,40 +289,185 @@
   <video id="vid" playsinline></video>
   <canvas id="bg"></canvas>
   <canvas id="ink"></canvas>
-  <div id="ui">
-    <button id="clearBtn">Clear</button>
-    <div id="hint">Hold Shift or pinch to draw. Press Space/C to clear.</div>
+
+  <div id="chrome">
+    <section id="panel">
+      <p class="eyebrow">Gesture Calligraphy</p>
+      <h1>Ramadan Ink Studio</h1>
+
+      <div class="status-row">
+        <div class="badge" id="trackingBadge">Tracking: booting</div>
+        <div class="badge" id="modeBadge">Mode: move</div>
+      </div>
+
+      <div class="control-grid">
+        <label class="control" for="brushSize">
+          <span>Brush</span>
+          <input id="brushSize" type="range" min="2" max="14" step="1" value="6" />
+          <span id="brushValue">6px</span>
+        </label>
+
+        <div class="control">
+          <span>Ink</span>
+          <div class="swatches" id="swatches">
+            <button class="swatch is-active" data-color="#F5D061" style="background:#F5D061" aria-label="Gold ink"></button>
+            <button class="swatch" data-color="#A4F2FF" style="background:#A4F2FF" aria-label="Sky ink"></button>
+            <button class="swatch" data-color="#FFB6C8" style="background:#FFB6C8" aria-label="Rose ink"></button>
+            <button class="swatch" data-color="#FFFFFF" style="background:#FFFFFF" aria-label="White ink"></button>
+          </div>
+          <span></span>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="undoBtn" class="btn" type="button">Undo</button>
+        <button id="saveBtn" class="btn" type="button">Save PNG</button>
+        <button id="clearBtn" class="btn danger" type="button">Clear</button>
+      </div>
+    </section>
+
+    <div id="hint">
+      <kbd>Pinch</kbd> or <kbd>Shift</kbd> to draw.
+      <kbd>Space</kbd> / <kbd>C</kbd> to clear.
+      <kbd>Ctrl/Cmd+Z</kbd> to undo.
+    </div>
   </div>
+
   <script>
+    'use strict';
+
     var vid = document.getElementById('vid');
     var bg = document.getElementById('bg');
     var ink = document.getElementById('ink');
     var bgCtx = bg.getContext('2d', { alpha: false });
     var inkCtx = ink.getContext('2d');
-    // Maintain separate flags for keyboard and gesture so both can work
+
+    var trackingBadge = document.getElementById('trackingBadge');
+    var modeBadge = document.getElementById('modeBadge');
+    var brushSizeInput = document.getElementById('brushSize');
+    var brushValue = document.getElementById('brushValue');
+    var clearBtn = document.getElementById('clearBtn');
+    var undoBtn = document.getElementById('undoBtn');
+    var saveBtn = document.getElementById('saveBtn');
+    var swatches = Array.prototype.slice.call(document.querySelectorAll('.swatch'));
+
     var keyboardShift = false;
     var gestureShift = false;
-    var shift = false; // effective shift: keyboardShift || gestureShift
+    var shift = false;
     var draw = false;
     var sx = null;
     var sy = null;
     var lastInkX = null;
     var lastInkY = null;
+    var activeStroke = null;
+    var strokes = [];
+
+    var brushSize = Number(brushSizeInput.value) || 6;
+    var inkColor = '#F5D061';
+    var styleCacheColor = '';
+    var styleCacheWidth = -1;
+
     var viewW = 0;
     var viewH = 0;
     var dpr = 1;
 
-    function applyInkStyle() {
-      inkCtx.shadowColor = '#F5D061';
-      inkCtx.shadowBlur = 15;
-      inkCtx.strokeStyle = '#F5D061';
-      inkCtx.lineWidth = 6;
+    var PINCH_PRESS_SQ = 38 * 38;
+    var PINCH_RELEASE_SQ = 47 * 47;
+
+    function setTrackingState(text, live) {
+      trackingBadge.textContent = text;
+      trackingBadge.classList.toggle('live', Boolean(live));
+    }
+
+    function setModeState(isDrawing) {
+      modeBadge.textContent = isDrawing ? 'Mode: drawing' : 'Mode: move';
+      modeBadge.classList.toggle('draw', Boolean(isDrawing));
+    }
+
+    function applyStrokeStyle(color, width) {
+      if (styleCacheColor === color && styleCacheWidth === width) return;
+      styleCacheColor = color;
+      styleCacheWidth = width;
+      inkCtx.strokeStyle = color;
+      inkCtx.fillStyle = color;
+      inkCtx.lineWidth = width;
       inkCtx.lineCap = 'round';
       inkCtx.lineJoin = 'round';
+      inkCtx.shadowColor = color;
+      inkCtx.shadowBlur = Math.max(9, width * 2);
+    }
+
+    function pushPoint(stroke, x, y) {
+      if (!stroke || !viewW || !viewH) return;
+      var nx = x / viewW;
+      var ny = y / viewH;
+      var pts = stroke.points;
+      if (pts.length > 0) {
+        var last = pts[pts.length - 1];
+        var dx = nx - last.x;
+        var dy = ny - last.y;
+        if ((dx * dx + dy * dy) < 0.00000225) return;
+      }
+      pts.push({ x: nx, y: ny });
+    }
+
+    function redrawInkFromStrokes() {
+      inkCtx.clearRect(0, 0, viewW, viewH);
+      for (var i = 0; i < strokes.length; i++) {
+        var stroke = strokes[i];
+        if (!stroke.points.length) continue;
+
+        applyStrokeStyle(stroke.color, stroke.width);
+        if (stroke.points.length === 1) {
+          var p = stroke.points[0];
+          inkCtx.beginPath();
+          inkCtx.arc(p.x * viewW, p.y * viewH, stroke.width / 2, 0, Math.PI * 2);
+          inkCtx.fill();
+          continue;
+        }
+
+        inkCtx.beginPath();
+        inkCtx.moveTo(stroke.points[0].x * viewW, stroke.points[0].y * viewH);
+        for (var j = 1; j < stroke.points.length; j++) {
+          inkCtx.lineTo(stroke.points[j].x * viewW, stroke.points[j].y * viewH);
+        }
+        inkCtx.stroke();
+      }
     }
 
     function clearInk() {
+      strokes = [];
+      activeStroke = null;
+      draw = false;
+      lastInkX = null;
+      lastInkY = null;
       inkCtx.clearRect(0, 0, viewW, viewH);
+    }
+
+    function undoLastStroke() {
+      if (!strokes.length) return;
+      strokes.pop();
+      activeStroke = null;
+      draw = false;
+      lastInkX = null;
+      lastInkY = null;
+      redrawInkFromStrokes();
+    }
+
+    function savePng() {
+      if (!ink.width || !ink.height) return;
+      var exportCanvas = document.createElement('canvas');
+      exportCanvas.width = ink.width;
+      exportCanvas.height = ink.height;
+      var exportCtx = exportCanvas.getContext('2d');
+      exportCtx.translate(exportCanvas.width, 0);
+      exportCtx.scale(-1, 1);
+      exportCtx.drawImage(ink, 0, 0);
+
+      var link = document.createElement('a');
+      link.download = 'ramadan-ink-' + new Date().toISOString().replace(/[:.]/g, '-') + '.png';
+      link.href = exportCanvas.toDataURL('image/png');
+      link.click();
     }
 
     function resizeCanvases() {
@@ -118,14 +475,6 @@
       var nextH = window.innerHeight;
       var nextDpr = Math.min(window.devicePixelRatio || 1, 1.5);
       if (nextW === viewW && nextH === viewH && nextDpr === dpr) return;
-
-      var previousInk = null;
-      if (ink.width > 0 && ink.height > 0) {
-        previousInk = document.createElement('canvas');
-        previousInk.width = ink.width;
-        previousInk.height = ink.height;
-        previousInk.getContext('2d').drawImage(ink, 0, 0);
-      }
 
       viewW = nextW;
       viewH = nextH;
@@ -138,137 +487,191 @@
 
       bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
       inkCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      applyInkStyle();
 
-      if (previousInk) {
-        inkCtx.drawImage(previousInk, 0, 0, previousInk.width, previousInk.height, 0, 0, viewW, viewH);
-      }
+      styleCacheColor = '';
+      styleCacheWidth = -1;
+      redrawInkFromStrokes();
     }
 
-    window.onkeydown = function (e) {
-      if (e.key == 'Shift') keyboardShift = true;
-      if (e.code == 'Space') {
+    function handleKeydown(e) {
+      if (e.key === 'Shift') keyboardShift = true;
+      if (e.code === 'Space') {
         clearInk();
         e.preventDefault();
       }
-      // also allow 'C' key to clear
-      if (e.key == 'c' || e.key == 'C') clearInk();
+      if (e.key === 'c' || e.key === 'C') clearInk();
+      if ((e.key === 'z' || e.key === 'Z') && (e.ctrlKey || e.metaKey)) {
+        undoLastStroke();
+        e.preventDefault();
+      }
     }
 
-    window.onkeyup = function (e) {
-      if (e.key == 'Shift') keyboardShift = false;
+    function handleKeyup(e) {
+      if (e.key === 'Shift') keyboardShift = false;
     }
 
     function run(res) {
       bgCtx.drawImage(res.image, 0, 0, viewW, viewH);
-      bgCtx.fillStyle = 'rgba(10, 6, 2, 0.85)';
+      bgCtx.fillStyle = 'rgba(10, 6, 2, 0.82)';
       bgCtx.fillRect(0, 0, viewW, viewH);
 
-      if (res.multiHandLandmarks && res.multiHandLandmarks.length > 0) {
+      var hasHand = res.multiHandLandmarks && res.multiHandLandmarks.length > 0;
+      if (hasHand) {
+        setTrackingState('Tracking: live', true);
         var lm = res.multiHandLandmarks[0];
-        drawConnectors(bgCtx, lm, HAND_CONNECTIONS, { color: 'rgba(245, 208, 97, 0.3)', lineWidth: 2 });
+        drawConnectors(bgCtx, lm, HAND_CONNECTIONS, { color: 'rgba(245, 208, 97, 0.35)', lineWidth: 2 });
         drawLandmarks(bgCtx, lm, { color: '#FFFFFF', lineWidth: 1, radius: 2 });
 
         var ind = lm[8];
         var rx = ind.x * viewW;
         var ry = ind.y * viewH;
 
-        // Gesture detection: pinch between index tip (8) and thumb tip (4)
-        // compute squared pixel distance to avoid a per-frame sqrt
         if (lm[4]) {
           var thumb = lm[4];
           var dx = (ind.x - thumb.x) * viewW;
           var dy = (ind.y - thumb.y) * viewH;
-          // threshold^2 where threshold is 40 pixels
-          gestureShift = (dx * dx + dy * dy) < 1600;
+          var pinchSq = dx * dx + dy * dy;
+          if (gestureShift) gestureShift = pinchSq < PINCH_RELEASE_SQ;
+          else gestureShift = pinchSq < PINCH_PRESS_SQ;
         } else {
           gestureShift = false;
         }
 
-        // effective shift: either keyboard or gesture
         shift = keyboardShift || gestureShift;
+        setModeState(shift);
 
         if (sx == null) {
           sx = rx;
           sy = ry;
         } else {
-          sx += (rx - sx) * 0.45;
-          sy += (ry - sy) * 0.45;
+          sx += (rx - sx) * 0.42;
+          sy += (ry - sy) * 0.42;
         }
 
         bgCtx.beginPath();
-        bgCtx.arc(sx, sy, 6, 0, 2 * Math.PI);
-        if (shift) {
-          bgCtx.fillStyle = '#FFFFFF';
-        } else {
-          bgCtx.fillStyle = 'rgba(245, 208, 97, 0.4)';
-        }
+        bgCtx.arc(sx, sy, 6, 0, Math.PI * 2);
+        bgCtx.fillStyle = shift ? '#FFFFFF' : 'rgba(245, 208, 97, 0.45)';
         bgCtx.fill();
 
         if (shift) {
-          if (!draw || lastInkX == null || lastInkY == null) {
+          if (!draw || !activeStroke) {
             draw = true;
+            activeStroke = { color: inkColor, width: brushSize, points: [] };
+            strokes.push(activeStroke);
             lastInkX = sx;
             lastInkY = sy;
+            pushPoint(activeStroke, sx, sy);
           }
+          applyStrokeStyle(activeStroke.color, activeStroke.width);
           inkCtx.beginPath();
           inkCtx.moveTo(lastInkX, lastInkY);
           inkCtx.lineTo(sx, sy);
           inkCtx.stroke();
           lastInkX = sx;
           lastInkY = sy;
+          pushPoint(activeStroke, sx, sy);
         } else {
           draw = false;
+          activeStroke = null;
           lastInkX = null;
           lastInkY = null;
         }
       } else {
-        draw = false;
-        sx = null;
-        sy = null;
+        setTrackingState('Tracking: searching', false);
+        setModeState(false);
         gestureShift = false;
+        shift = keyboardShift;
+        draw = false;
+        activeStroke = null;
         lastInkX = null;
         lastInkY = null;
+        sx = null;
+        sy = null;
       }
     }
 
-    var h = new Hands({
-      locateFile: (file) => {
-        return `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`;
-      }
+    brushSizeInput.addEventListener('input', function () {
+      brushSize = Number(brushSizeInput.value) || 6;
+      brushValue.textContent = brushSize + 'px';
     });
 
-    h.setOptions({
-      maxNumHands: 1,
-      modelComplexity: 0,
-      minDetectionConfidence: 0.5,
-      minTrackingConfidence: 0.5
+    swatches.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        inkColor = btn.getAttribute('data-color') || inkColor;
+        swatches.forEach(function (node) { node.classList.remove('is-active'); });
+        btn.classList.add('is-active');
+      });
     });
 
-    h.onResults(run);
+    clearBtn.addEventListener('click', clearInk);
+    undoBtn.addEventListener('click', undoLastStroke);
+    saveBtn.addEventListener('click', savePng);
+
+    window.addEventListener('keydown', handleKeydown);
+    window.addEventListener('keyup', handleKeyup);
+    window.addEventListener('blur', function () {
+      keyboardShift = false;
+      gestureShift = false;
+      setModeState(false);
+    });
 
     resizeCanvases();
-    window.addEventListener('resize', resizeCanvases);
-
-    var lastInferenceTime = 0;
-    var inferenceInterval = 1000 / 30;
-    var cam = new Camera(vid, {
-      onFrame: async () => {
-        var now = performance.now();
-        if (now - lastInferenceTime < inferenceInterval) return;
-        lastInferenceTime = now;
-        await h.send({ image: vid });
-      },
-      width: 960,
-      height: 540
+    var resizeTicking = false;
+    window.addEventListener('resize', function () {
+      if (resizeTicking) return;
+      resizeTicking = true;
+      requestAnimationFrame(function () {
+        resizeTicking = false;
+        resizeCanvases();
+      });
     });
 
-    cam.start();
+    if (typeof Hands !== 'function' || typeof Camera !== 'function') {
+      setTrackingState('Tracking: load failed', false);
+    } else {
+      var hands = new Hands({
+        locateFile: function (file) {
+          return 'https://cdn.jsdelivr.net/npm/@mediapipe/hands/' + file;
+        }
+      });
 
-    // wire up clear button
-    var clearBtn = document.getElementById('clearBtn');
-    if (clearBtn) {
-      clearBtn.addEventListener('click', clearInk);
+      hands.setOptions({
+        maxNumHands: 1,
+        modelComplexity: 0,
+        minDetectionConfidence: 0.5,
+        minTrackingConfidence: 0.5
+      });
+
+      hands.onResults(run);
+
+      var lastInferenceTime = 0;
+      var inferenceInterval = 1000 / 30;
+      var inferenceBusy = false;
+      var isCompact = window.matchMedia('(max-width: 800px)').matches;
+
+      var cam = new Camera(vid, {
+        onFrame: async function () {
+          if (document.hidden || inferenceBusy) return;
+          var now = performance.now();
+          if (now - lastInferenceTime < inferenceInterval) return;
+          lastInferenceTime = now;
+          inferenceBusy = true;
+          try {
+            await hands.send({ image: vid });
+          } finally {
+            inferenceBusy = false;
+          }
+        },
+        width: isCompact ? 640 : 960,
+        height: isCompact ? 480 : 540
+      });
+
+      var startResult = cam.start();
+      if (startResult && typeof startResult.catch === 'function') {
+        startResult.catch(function () {
+          setTrackingState('Tracking: camera blocked', false);
+        });
+      }
     }
   </script>
 </body>

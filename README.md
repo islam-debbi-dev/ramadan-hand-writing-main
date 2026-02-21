@@ -1,11 +1,22 @@
-# hand pen 🌙
+# Ramadan Ink Studio
 
-### how to use it:
-1. allow camera access
-2. **hold the SHIFT key** on your keyboard to start drawing ink (this is the trick to make it look clean without the ink dragging everywhere)
-3. let go of shift to move your hand to the next letter
-4. hit the spacebar if u mess up and want to clear the screen
+Gesture-based calligraphy in the browser using MediaPipe Hands.
 
-feel free to mess around with the colors or the smoothing math.
+## Use
+1. Open `index.html` in a modern browser.
+2. Allow camera access.
+3. Use one of these to draw:
+   - pinch (thumb + index)
+   - hold `Shift`
+4. Release pinch or `Shift` to move to the next stroke.
 
-ramadan mubarak! 🤲🏽💻
+## Controls
+- `Space` or `C`: clear canvas
+- `Ctrl/Cmd + Z`: undo last stroke
+- `Brush` slider: adjust stroke width
+- `Ink` swatches: switch stroke color
+- `Save PNG`: export drawing
+
+## Notes
+- Optimized for smooth real-time performance (incremental ink rendering + throttled hand inference).
+- Works on desktop and mobile layouts.
